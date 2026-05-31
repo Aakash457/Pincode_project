@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 
 const styles = `
   @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap');
@@ -9,7 +9,6 @@ const styles = `
     --bg: #0a0a0f;
     --surface: #12121a;
     --card: #1a1a26;
-    --card-hover: #20203000;
     --border: #2a2a3a;
     --accent: #7c6dff;
     --accent2: #ff6d6d;
@@ -50,14 +49,9 @@ const styles = `
     pointer-events: none;
   }
 
-  .header {
-    text-align: center;
-    margin-bottom: 48px;
-    position: relative;
-  }
+  .header { text-align: center; margin-bottom: 48px; }
 
   .header-tag {
-    font-family: 'DM Mono', monospace;
     font-size: 11px;
     letter-spacing: 0.2em;
     color: var(--accent3);
@@ -79,11 +73,7 @@ const styles = `
     margin-bottom: 8px;
   }
 
-  .subtitle {
-    font-size: 13px;
-    color: var(--muted);
-    letter-spacing: 0.05em;
-  }
+  .subtitle { font-size: 13px; color: var(--muted); letter-spacing: 0.05em; }
 
   .lookup-panel {
     width: 100%;
@@ -115,11 +105,7 @@ const styles = `
     display: block;
   }
 
-  .input-row {
-    display: flex;
-    gap: 12px;
-    align-items: stretch;
-  }
+  .input-row { display: flex; gap: 12px; align-items: stretch; }
 
   .pincode-input {
     flex: 1;
@@ -182,16 +168,9 @@ const styles = `
     font-size: 12px;
     color: var(--accent2);
     letter-spacing: 0.03em;
-    display: flex;
-    align-items: center;
-    gap: 8px;
   }
 
-  .results-panel {
-    width: 100%;
-    max-width: 900px;
-    animation: fadeUp 0.4s ease;
-  }
+  .results-panel { width: 100%; max-width: 900px; animation: fadeUp 0.4s ease; }
 
   @keyframes fadeUp {
     from { opacity: 0; transform: translateY(16px); }
@@ -228,16 +207,9 @@ const styles = `
     font-weight: 500;
   }
 
-  .count-tag {
-    font-size: 12px;
-    color: var(--muted);
-    letter-spacing: 0.05em;
-  }
+  .count-tag { font-size: 12px; color: var(--muted); letter-spacing: 0.05em; }
 
-  .filter-wrap {
-    position: relative;
-    margin-bottom: 24px;
-  }
+  .filter-wrap { position: relative; margin-bottom: 24px; }
 
   .filter-icon {
     position: absolute;
@@ -334,42 +306,29 @@ const styles = `
     flex-shrink: 0;
   }
 
-  .row-value {
-    color: var(--text);
-    text-align: right;
-    font-size: 12px;
-    opacity: 0.9;
+  .row-value { color: var(--text); text-align: right; font-size: 12px; opacity: 0.9; }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+  .delivery-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
   }
 
-  .divider {
-    border: none;
-    border-top: 1px solid var(--border);
-    margin: 14px 0;
-  }
-
-  .delivery-dot {
-    display: inline-block;
+  .dot {
     width: 6px; height: 6px;
     border-radius: 50%;
-    margin-right: 5px;
     background: var(--accent3);
     box-shadow: 0 0 6px var(--accent3);
+    flex-shrink: 0;
   }
 
-  .delivery-dot.inactive { background: var(--muted); box-shadow: none; }
+  .dot.inactive { background: var(--muted); box-shadow: none; }
 
-  .empty-state {
-    text-align: center;
-    padding: 60px 20px;
-    color: var(--muted);
-  }
-
-  .empty-icon {
-    font-size: 40px;
-    margin-bottom: 16px;
-    opacity: 0.4;
-  }
-
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-icon { font-size: 40px; margin-bottom: 16px; opacity: 0.4; }
   .empty-title {
     font-family: 'Syne', sans-serif;
     font-size: 16px;
@@ -378,10 +337,8 @@ const styles = `
     color: var(--text);
     opacity: 0.5;
   }
-
   .empty-sub { font-size: 12px; letter-spacing: 0.05em; }
 
-  /* Loader */
   .loader-wrap {
     display: flex;
     flex-direction: column;
@@ -398,9 +355,7 @@ const styles = `
     animation: spin 0.7s linear infinite;
   }
 
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
+  @keyframes spin { to { transform: rotate(360deg); } }
 
   .loader-text {
     font-size: 12px;
@@ -415,6 +370,20 @@ const styles = `
     50% { opacity: 1; }
   }
 `;
+
+// ─── Use the official India Post API via allorigins.win CORS proxy ───────────
+// allorigins proxies the request server-side so SSL + CORS both get bypassed
+const fetchPincodeData = async (pincode) => {
+  const targetUrl = `https://api.postalpincode.in/pincode/${pincode}`;
+  const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`;
+
+  const res = await fetch(proxyUrl);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const wrapper = await res.json();
+  // allorigins wraps the actual response in wrapper.contents (a string)
+  const data = JSON.parse(wrapper.contents);
+  return data;
+};
 
 export default function PincodeLookup() {
   const [pincode, setPincode] = useState("");
@@ -431,7 +400,9 @@ export default function PincodeLookup() {
       setFiltered(data);
     } else {
       setFiltered(
-        data.filter((p) => p.Name.toLowerCase().includes(filter.toLowerCase())),
+        data.filter((p) =>
+          p.Name.toLowerCase().includes(filter.toLowerCase())
+        )
       );
     }
   }, [filter, data]);
@@ -448,8 +419,7 @@ export default function PincodeLookup() {
     setFilter("");
     setLoading(true);
     try {
-      const res = await fetch(`https://api.zippopotam.us/in/${pincode}`);
-      const json = await res.json();
+      const json = await fetchPincodeData(trimmed);
       const result = json[0];
       if (result.Status === "Error" || result.Status === "404") {
         setError(`✕ ${result.Message || "No data found for this pincode."}`);
@@ -488,7 +458,7 @@ export default function PincodeLookup() {
               className="pincode-input"
               type="text"
               maxLength={6}
-              placeholder="e.g. 110048"
+              placeholder="e.g. 400097"
               value={pincode}
               onChange={(e) => {
                 setPincode(e.target.value.replace(/\D/g, ""));
@@ -541,9 +511,7 @@ export default function PincodeLookup() {
               <div className="empty-state">
                 <div className="empty-icon">◎</div>
                 <div className="empty-title">No results</div>
-                <div className="empty-sub">
-                  Couldn't find the postal data you're looking for…
-                </div>
+                <div className="empty-sub">Couldn't find the postal data you're looking for…</div>
               </div>
             ) : (
               <div className="cards-grid">
@@ -574,10 +542,10 @@ export default function PincodeLookup() {
                     <div className="card-row">
                       <span className="row-label">Delivery</span>
                       <span className="row-value">
-                        <span
-                          className={`delivery-dot${office.DeliveryStatus === "Delivery" ? "" : " inactive"}`}
-                        />
-                        {office.DeliveryStatus}
+                        <span className="delivery-badge">
+                          <span className={`dot${office.DeliveryStatus === "Delivery" ? "" : " inactive"}`} />
+                          {office.DeliveryStatus}
+                        </span>
                       </span>
                     </div>
                   </div>
